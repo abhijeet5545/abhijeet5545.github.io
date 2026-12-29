@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crypto and ZK follow list</title>
+<meta name="claude:search" content="A one-page directory of researchers and companies in cryptography, zero-knowledge proofs, Bitcoin, Ethereum, Solana and Polygon. Filter by topic, open their profiles, and add your own accounts.">
+<style>
+:root{box-sizing:border-box;--bg:#eef1f8;--fg:#161b33;--mute:#535a78;--line:#c3c9dd;--ac:#3b35c4;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12152a;--fg:#e9ebf8;--mute:#a3a9c9;--line:#333957;--ac:#a7a3ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12152a;--fg:#e9ebf8;--mute:#a3a9c9;--line:#333957;--ac:#a7a3ff}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:42rem;margin:auto;padding:1.25rem}
+h1{font:700 1.9rem/1.15 Georgia,serif;margin:.5rem 0}h2{font:700 1.25rem Georgia,serif;margin:1.8rem 0 0}
+p{color:var(--mute);margin:.3rem 0}
+button,input,select{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:.4rem .7rem;max-width:100%}
+select option{background:var(--bg)}
+button[aria-pressed=true]{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+nav,form{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0}
+ul{list-style:none;padding:0;margin:0}li{padding:.7rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+a{color:var(--ac);margin-right:1rem}li b{display:block}li span{color:var(--mute);display:block;font-size:.9rem}
+</style></head><body><main>
+<h1>Crypto and ZK follow list</h1>
+<p>Open a profile to see the latest posts. Add or remove anything to make the list yours.</p>
+<nav id="nav"></nav>
+<div id="list"></div>
+<h2>Add an account</h2>
+<form id="f"><input id="n" placeholder="Name" required><input id="u" type="url" placeholder="Profile link (https://…)" required><input id="c" list="cats" placeholder="Category (pick or type new)" required><datalist id="cats"></datalist><button>Add account</button></form>
+<h2>Backup</h2>
+<p>Changes are saved in this browser only. Download a backup to move your list to another device.</p>
+<nav><button id="ex">Download backup</button><label>Restore backup <input id="im" type="file" accept=".json"></label><button id="rs">Reset to original list</button></nav>
+</main>
+<script>
+const SEED=[["Zero-knowledge and cryptography", [["Dan Boneh", "Stanford cryptographer", "https://x.com/danboneh"], ["Justin Thaler", "Proof systems and SNARK design", "https://x.com/SuccinctJT"], ["Ariel Gabizon", "Co-author of PLONK", "https://x.com/rel_zeta_tech"], ["Zero Knowledge Podcast", "Interviews with ZK builders", "https://x.com/zeroknowledgefm"], ["StarkWare", "STARK proofs and Starknet", "https://x.com/StarkWareLtd"], ["ZKsync", "Ethereum ZK rollup", "https://x.com/zksync"], ["Aztec", "Privacy on Ethereum", "https://x.com/aztecnetwork"], ["RISC Zero", "General-purpose zkVM", "https://x.com/RiscZero"], ["Succinct", "SP1 zkVM", "https://x.com/SuccinctLabs"]]], ["Bitcoin", [["Bitcoin Optech", "Weekly technical updates", "https://x.com/bitcoinoptech"], ["Pieter Wuille", "Bitcoin protocol developer", "https://x.com/pwuille"], ["Adam Back", "Inventor of Hashcash", "https://x.com/adam3us"], ["Blockstream", "Bitcoin infrastructure", "https://x.com/Blockstream"], ["Citrea", "ZK rollup on Bitcoin", "https://x.com/citrea_xyz"]]], ["Ethereum", [["Vitalik Buterin", "Ethereum co-founder", "https://x.com/VitalikButerin"], ["Justin Drake", "Ethereum researcher", "https://x.com/drakefjustin"], ["Ethereum Foundation", "Official updates", "https://x.com/ethereumfndn"]]], ["Solana and Polygon", [["Anatoly Yakovenko", "Solana co-founder", "https://x.com/aeyakovenko"], ["Solana", "Official updates", "https://x.com/solana"], ["Helius", "Solana developer tools and research", "https://x.com/heliuslabs"], ["Sandeep Nailwal", "Polygon co-founder", "https://x.com/sandeepnailwal"], ["Polygon", "Official updates", "https://x.com/0xPolygon"]]], ["Research firms", [["a16z crypto", "Research articles and talks", "https://x.com/a16zcrypto"], ["Paradigm", "Investment firm with a research team", "https://x.com/paradigm"]]], ["Media", [["CoinDesk", "Crypto news", "https://x.com/CoinDesk"], ["The Block", "News and research", "https://x.com/TheBlock__"], ["Decrypt", "News and explainers", "https://x.com/decryptmedia"], ["Blockworks", "News and data", "https://x.com/Blockworks_"], ["Bankless", "Ethereum-focused show", "https://x.com/BanklessHQ"], ["Unchained", "Interviews and news", "https://x.com/Unchained_pod"]]]];
+const $=id=>document.getElementById(id),copy=x=>JSON.parse(JSON.stringify(x));
+let D=copy(SEED),cur="All";
+try{const v=JSON.parse(localStorage.getItem("hub"));if(Array.isArray(v))D=v}catch(e){}
+const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+const link=(t,h)=>{const a=el("a",t);a.href=/^https?:/i.test(h)?h:"#";a.target="_blank";a.rel="noopener";return a};
+const save=()=>{try{localStorage.setItem("hub",JSON.stringify(D))}catch(e){}};
+function draw(){
+if(!D.some(g=>g[0]===cur))cur="All";
+$("nav").replaceChildren(...["All",...D.map(g=>g[0])].map(t=>{const b=el("button",t);b.setAttribute("aria-pressed",t===cur);b.onclick=()=>{cur=t;draw()};return b}));
+$("cats").replaceChildren(...D.map(g=>{const o=el("option");o.value=g[0];return o}));
+$("list").replaceChildren();
+D.filter(g=>cur==="All"||g[0]===cur).forEach(g=>{
+const ul=el("ul");g[1].forEach(r=>{const li=el("li"),x=el("button","Remove");
+x.onclick=()=>{g[1].splice(g[1].indexOf(r),1);if(!g[1].length)D.splice(D.indexOf(g),1);save();draw()};
+li.append(el("b",r[0]),el("span",r[1]),link("Open profile",r[2]),link("Find on LinkedIn","https://www.linkedin.com/search/results/all/?keywords="+encodeURIComponent(r[0])),x);ul.append(li)});
+$("list").append(el("h2",g[0]),ul)})}
+$("f").onsubmit=e=>{e.preventDefault();const n=$("n").value.trim(),u=$("u").value,c=$("c").value.trim();if(!n||!c||!/^https?:/i.test(u))return;
+let g=D.find(g=>g[0].toLowerCase()===c.toLowerCase());if(!g)D.push(g=[c,[]]);g[1].push([n,"",u]);save();e.target.reset();draw()};
+$("ex").onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="my-follow-list.json";a.click()};
+$("im").onchange=async e=>{try{const v=JSON.parse(await e.target.files[0].text());if(!v.every(g=>Array.isArray(g[1])))throw 0;D=v;save();draw()}catch(x){e.target.insertAdjacentText("afterend"," That file is not a list backup.")}};
+let armed=false;$("rs").onclick=e=>{if(!armed){armed=true;e.target.textContent="Press again to reset";return}armed=false;e.target.textContent="Reset to original list";D=copy(SEED);save();draw()};
+draw();
+</script></body></html>
