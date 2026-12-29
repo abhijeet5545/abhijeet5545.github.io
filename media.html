@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto and ZK media</title><!-- Look of the page: colours, spacing and buttons -->
+<style>
+/* Light theme colours */
+:root{box-sizing:border-box;--bg:#eef1f8;--fg:#161b33;--mute:#535a78;--line:#c3c9dd;--ac:#3b35c4;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Dark theme colours, used when your device is in dark mode */
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12152a;--fg:#e9ebf8;--mute:#a3a9c9;--line:#333957;--ac:#a7a3ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12152a;--fg:#e9ebf8;--mute:#a3a9c9;--line:#333957;--ac:#a7a3ff}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:42rem;margin:auto;padding:1.25rem}
+h1{font:700 1.9rem/1.15 Georgia,serif;margin:.5rem 0}h2{font:700 1.25rem Georgia,serif;margin:1.8rem 0 0}
+p{color:var(--mute);margin:.3rem 0}
+button,input,select{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:.4rem .7rem;max-width:100%}
+select option{background:var(--bg)}
+button[aria-pressed=true]{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+nav,form{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0}
+ul{list-style:none;padding:0;margin:0}li{padding:.7rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+a{color:var(--ac);margin-right:1rem}li b{display:block}li span{color:var(--mute);display:block;font-size:.9rem}
+</style></head><body><main>
+<p><a href="index.html">Follow list</a><b>Media</b></p>
+<h1>Latest posts</h1><!-- Latest articles appear here -->
+<ul id="feed"><li>Loading…</li></ul>
+<h2>Saved post links</h2><p>Paste any X or LinkedIn post link. Saved in this browser only.</p>
+<!-- Save X or LinkedIn post links -->
+<form id="f"><input id="t" placeholder="Short title" required><input id="u" type="url" placeholder="Post link" required><button>Save link</button></form><ul id="saved"></ul>
+</main><script>
+// Small helpers to find and create page elements
+const $=i=>document.getElementById(i);
+const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+const row=(title,href,note)=>{const li=el("li"),a=el("a",title);a.href=/^https?:/i.test(href)?href:"#";a.target="_blank";a.rel="noopener";li.append(a,el("span",note||""));return li};
+// Saved links are kept in this browser only
+let S=[];try{S=JSON.parse(localStorage.getItem("saved"))||[]}catch(e){}
+const keep=()=>{try{localStorage.setItem("saved",JSON.stringify(S))}catch(e){}};
+// Show the saved links
+function draw(){$("saved").replaceChildren(...S.map((r,i)=>{const li=row(r[0],r[1]),b=el("button","Remove");b.onclick=()=>{S.splice(i,1);keep();draw()};li.append(b);return li}))}
+// Add a new saved link
+$("f").onsubmit=e=>{e.preventDefault();S.unshift([$("t").value,$("u").value]);keep();e.target.reset();draw()};draw();
+// Read the articles collected by the Update feed workflow
+fetch("https://raw.githubusercontent.com/abhijeet5545/abhijeet5545.github.io/main/feed.json").then(r=>{if(!r.ok)throw 0;return r.json()})
+.then(d=>$("feed").replaceChildren(...d.map(p=>row(p.title,p.link,p.source+", "+new Date(p.date).toLocaleDateString()))))
+.catch(()=>$("feed").replaceChildren(el("li","No posts yet. Run “Update feed” in your repository’s Actions tab, then refresh.")));
+</script></body></html>

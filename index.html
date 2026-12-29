@@ -3,8 +3,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Crypto and ZK follow list</title>
 <meta name="claude:search" content="A one-page directory of researchers and companies in cryptography, zero-knowledge proofs, Bitcoin, Ethereum, Solana and Polygon. Filter by topic, open their profiles, and add your own accounts.">
+<!-- Look of the page: colours, spacing and buttons -->
 <style>
+/* Light theme colours */
 :root{box-sizing:border-box;--bg:#eef1f8;--fg:#161b33;--mute:#535a78;--line:#c3c9dd;--ac:#3b35c4;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Dark theme colours, used when your device is in dark mode */
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12152a;--fg:#e9ebf8;--mute:#a3a9c9;--line:#333957;--ac:#a7a3ff}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#12152a;--fg:#e9ebf8;--mute:#a3a9c9;--line:#333957;--ac:#a7a3ff}
 *{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
@@ -18,24 +21,40 @@ nav,form{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0}
 ul{list-style:none;padding:0;margin:0}li{padding:.7rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 a{color:var(--ac);margin-right:1rem}li b{display:block}li span{color:var(--mute);display:block;font-size:.9rem}
 </style></head><body><main>
+<p><b>Follow list</b> <a href="media.html">Media</a></p>
 <h1>Crypto and ZK follow list</h1>
 <p>Open a profile to see the latest posts. Add or remove anything to make the list yours.</p>
+<!-- Category buttons, then the list of accounts -->
 <nav id="nav"></nav>
 <div id="list"></div>
 <h2>Add an account</h2>
+<!-- Form to add your own account -->
 <form id="f"><input id="n" placeholder="Name" required><input id="u" type="url" placeholder="Profile link (https://…)" required><input id="c" list="cats" placeholder="Category (pick or type new)" required><datalist id="cats"></datalist><button>Add account</button></form>
 <h2>Backup</h2>
 <p>Changes are saved in this browser only. Download a backup to move your list to another device.</p>
 <nav><button id="ex">Download backup</button><label>Restore backup <input id="im" type="file" accept=".json"></label><button id="rs">Reset to original list</button></nav>
 </main>
 <script>
+// The default list. Each category holds [name, description, link]
 const SEED=[["Zero-knowledge and cryptography", [["Dan Boneh", "Stanford cryptographer", "https://x.com/danboneh"], ["Justin Thaler", "Proof systems and SNARK design", "https://x.com/SuccinctJT"], ["Ariel Gabizon", "Co-author of PLONK", "https://x.com/rel_zeta_tech"], ["Zero Knowledge Podcast", "Interviews with ZK builders", "https://x.com/zeroknowledgefm"], ["StarkWare", "STARK proofs and Starknet", "https://x.com/StarkWareLtd"], ["ZKsync", "Ethereum ZK rollup", "https://x.com/zksync"], ["Aztec", "Privacy on Ethereum", "https://x.com/aztecnetwork"], ["RISC Zero", "General-purpose zkVM", "https://x.com/RiscZero"], ["Succinct", "SP1 zkVM", "https://x.com/SuccinctLabs"]]], ["Bitcoin", [["Bitcoin Optech", "Weekly technical updates", "https://x.com/bitcoinoptech"], ["Pieter Wuille", "Bitcoin protocol developer", "https://x.com/pwuille"], ["Adam Back", "Inventor of Hashcash", "https://x.com/adam3us"], ["Blockstream", "Bitcoin infrastructure", "https://x.com/Blockstream"], ["Citrea", "ZK rollup on Bitcoin", "https://x.com/citrea_xyz"]]], ["Ethereum", [["Vitalik Buterin", "Ethereum co-founder", "https://x.com/VitalikButerin"], ["Justin Drake", "Ethereum researcher", "https://x.com/drakefjustin"], ["Ethereum Foundation", "Official updates", "https://x.com/ethereumfndn"]]], ["Solana and Polygon", [["Anatoly Yakovenko", "Solana co-founder", "https://x.com/aeyakovenko"], ["Solana", "Official updates", "https://x.com/solana"], ["Helius", "Solana developer tools and research", "https://x.com/heliuslabs"], ["Sandeep Nailwal", "Polygon co-founder", "https://x.com/sandeepnailwal"], ["Polygon", "Official updates", "https://x.com/0xPolygon"]]], ["Research firms", [["a16z crypto", "Research articles and talks", "https://x.com/a16zcrypto"], ["Paradigm", "Investment firm with a research team", "https://x.com/paradigm"]]], ["Media", [["CoinDesk", "Crypto news", "https://x.com/CoinDesk"], ["The Block", "News and research", "https://x.com/TheBlock__"], ["Decrypt", "News and explainers", "https://x.com/decryptmedia"], ["Blockworks", "News and data", "https://x.com/Blockworks_"], ["Bankless", "Ethereum-focused show", "https://x.com/BanklessHQ"], ["Unchained", "Interviews and news", "https://x.com/Unchained_pod"]]]];
+// Small helpers; D is your current list, cur is the chosen category
 const $=id=>document.getElementById(id),copy=x=>JSON.parse(JSON.stringify(x));
 let D=copy(SEED),cur="All";
+// Load your saved changes from this browser
 try{const v=JSON.parse(localStorage.getItem("hub"));if(Array.isArray(v))D=v}catch(e){}
 const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
 const link=(t,h)=>{const a=el("a",t);a.href=/^https?:/i.test(h)?h:"#";a.target="_blank";a.rel="noopener";return a};
+// Save changes in this browser
 const save=()=>{try{localStorage.setItem("hub",JSON.stringify(D))}catch(e){}};
+// Loads an account's X timeline when you press Show posts
+function posts(h,box){
+const a=link("If posts don’t appear, open @"+h+" on X","https://x.com/"+h);
+const t=link("Loading posts…","https://twitter.com/"+h);t.className="twitter-timeline";t.dataset.height="480";
+t.dataset.theme=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+box.append(t,a);
+if(window.twttr&&twttr.widgets){twttr.widgets.load(box);return}
+if(!$("tw")){const j=el("script");j.id="tw";j.src="https://platform.twitter.com/widgets.js";document.body.append(j)}}
+// Rebuilds the buttons and the list after any change
 function draw(){
 if(!D.some(g=>g[0]===cur))cur="All";
 $("nav").replaceChildren(...["All",...D.map(g=>g[0])].map(t=>{const b=el("button",t);b.setAttribute("aria-pressed",t===cur);b.onclick=()=>{cur=t;draw()};return b}));
@@ -44,12 +63,20 @@ $("list").replaceChildren();
 D.filter(g=>cur==="All"||g[0]===cur).forEach(g=>{
 const ul=el("ul");g[1].forEach(r=>{const li=el("li"),x=el("button","Remove");
 x.onclick=()=>{g[1].splice(g[1].indexOf(r),1);if(!g[1].length)D.splice(D.indexOf(g),1);save();draw()};
-li.append(el("b",r[0]),el("span",r[1]),link("Open profile",r[2]),link("Find on LinkedIn","https://www.linkedin.com/search/results/all/?keywords="+encodeURIComponent(r[0])),x);ul.append(li)});
+li.append(el("b",r[0]),el("span",r[1]),link("Open profile",r[2]),link("Find on LinkedIn","https://www.linkedin.com/search/results/all/?keywords="+encodeURIComponent(r[0])),x);
+const m=r[2].match(/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/(\w+)\/?(?:\?.*)?$/i);
+if(m){const b=el("button","Show posts"),box=el("div");let open=false;
+b.onclick=()=>{open=!open;b.textContent=open?"Hide posts":"Show posts";box.replaceChildren();if(open)posts(m[1],box)};li.append(b,box)}
+ul.append(li)});
 $("list").append(el("h2",g[0]),ul)})}
+// Add an account, creating the category if it is new
 $("f").onsubmit=e=>{e.preventDefault();const n=$("n").value.trim(),u=$("u").value,c=$("c").value.trim();if(!n||!c||!/^https?:/i.test(u))return;
 let g=D.find(g=>g[0].toLowerCase()===c.toLowerCase());if(!g)D.push(g=[c,[]]);g[1].push([n,"",u]);save();e.target.reset();draw()};
+// Download a backup file
 $("ex").onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="my-follow-list.json";a.click()};
+// Restore from a backup file
 $("im").onchange=async e=>{try{const v=JSON.parse(await e.target.files[0].text());if(!v.every(g=>Array.isArray(g[1])))throw 0;D=v;save();draw()}catch(x){e.target.insertAdjacentText("afterend"," That file is not a list backup.")}};
+// Reset needs two presses, to avoid accidents
 let armed=false;$("rs").onclick=e=>{if(!armed){armed=true;e.target.textContent="Press again to reset";return}armed=false;e.target.textContent="Reset to original list";D=copy(SEED);save();draw()};
 draw();
 </script></body></html>
