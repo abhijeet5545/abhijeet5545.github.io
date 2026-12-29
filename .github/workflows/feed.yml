@@ -1,0 +1,72 @@
+# Collects new articles and stores them in feed.json
+name: Update feed
+# Run by hand, or every 6 hours
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+# Allows the workflow to save feed.json to your repository
+permissions:
+  contents: write
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect posts
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, datetime as dt
+          import xml.etree.ElementTree as ET
+          from email.utils import parsedate_to_datetime
+          # Websites to read: add or remove lines here
+          SOURCES = {
+            "Vitalik Buterin": "https://vitalik.eth.limo/feed.xml",
+            "Bitcoin Optech": "https://bitcoinops.org/feed.xml",
+            "Ethereum Foundation": "https://blog.ethereum.org/feed.xml",
+            "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+            "The Block": "https://www.theblock.co/rss.xml",
+            "Decrypt": "https://decrypt.co/feed",
+          }
+          # Turns different date formats into one
+          def date(s):
+              try: d = parsedate_to_datetime(s)
+              except Exception: d = dt.datetime.fromisoformat(s.strip().replace("Z", "+00:00"))
+              return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+          # Read each site; if one fails, carry on with the rest
+          items = []
+          for name, url in SOURCES.items():
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 feed reader"})
+                  root = ET.fromstring(urllib.request.urlopen(req, timeout=30).read())
+                  found = []
+                  for e in root.iter():
+                      if e.tag.split("}")[-1] not in ("item", "entry"): continue
+                      f = {}
+                      for c in e:
+                          k = c.tag.split("}")[-1]
+                          v = (c.text or "").strip()
+                          if k == "link" and c.get("href"):
+                              if c.get("rel", "alternate") != "alternate": continue
+                              v = c.get("href")
+                          f.setdefault(k, v)
+                      when = f.get("pubDate") or f.get("published") or f.get("updated")
+                      if when and f.get("link") and f.get("title"):
+                          found.append({"source": name, "title": f["title"], "link": f["link"], "date": date(when).astimezone(dt.timezone.utc).isoformat()})
+                  items += sorted(found, key=lambda x: x["date"], reverse=True)[:10]
+                  print(name, len(found))
+              except Exception as err:
+                  print("FAILED", name, err)
+          # Newest first, then write the file
+          if items:
+              items.sort(key=lambda x: x["date"], reverse=True)
+              json.dump(items, open("feed.json", "w"), indent=1)
+          PY
+# Commit feed.json only when it has changed
+      - name: Save
+        run: |
+          [ -f feed.json ] || exit 0
+          git config user.name "feed-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add feed.json
+          git diff --cached --quiet || (git commit -m "Update feed" && git push)
